@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบติดตามงาน</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --border:#e2e6ec; --text:#1f2937; --muted:#6b7280;
+    --primary:#2563eb; --primary-dark:#1d4ed8; --danger:#dc2626; --danger-bg:#fee2e2;
+    --ok:#16a34a; --ok-bg:#dcfce7; --warn:#d97706; --warn-bg:#fef3c7;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:"Segoe UI","Sarabun",Tahoma,sans-serif; background:var(--bg); color:var(--text);
+    padding:24px;
+  }
+  h1{font-size:22px; margin:0 0 4px 0;}
+  .sub{color:var(--muted); font-size:13px; margin-bottom:20px;}
+  .toolbar{
+    display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:16px;
+    background:var(--card); padding:14px; border-radius:10px; border:1px solid var(--border);
+  }
+  .toolbar input[type=text], .toolbar select{
+    padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-size:13px; background:#fff;
+  }
+  .toolbar .spacer{flex:1;}
+  button{
+    cursor:pointer; border:none; border-radius:6px; padding:8px 14px; font-size:13px; font-weight:600;
+  }
+  .btn-primary{background:var(--primary); color:#fff;}
+  .btn-primary:hover{background:var(--primary-dark);}
+  .btn-secondary{background:#eef1f6; color:var(--text);}
+  .btn-secondary:hover{background:#e2e6ec;}
+  .btn-danger{background:var(--danger-bg); color:var(--danger);}
+  .btn-danger:hover{background:#fecaca;}
+  .summary{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;}
+  .stat{
+    background:var(--card); border:1px solid var(--border); border-radius:10px; padding:10px 16px; min-width:90px;
+    text-align:center;
+  }
+  .stat .num{font-size:20px; font-weight:700;}
+  .stat .lbl{font-size:11px; color:var(--muted);}
+  table{width:100%; border-collapse:collapse; background:var(--card); border-radius:10px; overflow:hidden; font-size:13px;}
+  thead th{
+    background:#eef2f9; color:#334155; text-align:left; padding:10px 8px; font-size:12px; white-space:nowrap;
+    border-bottom:2px solid var(--border); position:sticky; top:0;
+  }
+  tbody td{padding:8px; border-bottom:1px solid var(--border); vertical-align:top;}
+  tbody tr:hover{background:#fafbfd;}
+  input[type=date]{border:1px solid var(--border); border-radius:5px; padding:4px 5px; font-size:12px; width:128px;}
+  input.name-input{border:1px solid transparent; background:transparent; width:100%; font-size:13px; padding:5px; border-radius:5px;}
+  input.name-input:focus, input.name-input:hover{border-color:var(--border); background:#fff;}
+  select.priority-select, select.proposer-select{
+    border:1px solid var(--border); border-radius:5px; padding:5px 6px; font-size:12px; width:100%;
+  }
+  .priority-badge{padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; display:inline-block;}
+  .p-เร่งด่วน{background:#fee2e2; color:#b91c1c;}
+  .p-สูง{background:#ffedd5; color:#c2410c;}
+  .p-ปานกลาง{background:#fef3c7; color:#92400e;}
+  .p-ต่ำ{background:#dbeafe; color:#1e40af;}
+  .status-badge{padding:3px 10px; border-radius:12px; font-size:11px; font-weight:700; white-space:nowrap;}
+  .row-num{text-align:center; font-weight:700; color:var(--muted); width:36px;}
+  .order-btns{display:flex; flex-direction:column; gap:2px;}
+  .order-btns button{padding:1px 5px; font-size:10px; background:#eef1f6;}
+  .del-btn{background:none; color:var(--danger); font-size:16px; padding:2px 6px;}
+  .del-btn:hover{background:var(--danger-bg); border-radius:6px;}
+  .empty{text-align:center; padding:40px; color:var(--muted);}
+  .stage-col{min-width:96px;}
+  .note-cell textarea{width:100%; border:1px solid transparent; background:transparent; font-size:12px; resize:vertical; min-height:30px; padding:4px; border-radius:5px; font-family:inherit;}
+  .note-cell textarea:focus, .note-cell textarea:hover{border-color:var(--border); background:#fff;}
+  .propose-cell{display:flex; flex-direction:column; gap:4px;}
+  .propose-check{display:flex; align-items:center; gap:5px; font-size:12px; white-space:nowrap;}
+  .propose-check input[type=checkbox]{width:15px; height:15px; cursor:pointer;}
+  .tracking-input{border:1px solid var(--border); background:#fff; width:100%; font-size:12px; padding:5px; border-radius:5px;}
+  .tracking-input::placeholder{color:#b0b7c3;}
+  .approve-cell{display:flex; flex-direction:column; gap:4px;}
+  input[type=time]{border:1px solid var(--border); border-radius:5px; padding:4px 5px; font-size:12px; width:88px;}
+  .time-range-cell{display:flex; align-items:center; gap:5px;}
+  .time-range-cell .sep{color:var(--muted); font-size:12px;}
+  .footer-note{margin-top:14px; font-size:12px; color:var(--muted);}
+  .storage-warning{
+    display:none; align-items:center; gap:10px; background:var(--warn-bg); color:#92400e;
+    border:1px solid #fbbf24; border-radius:8px; padding:10px 14px; font-size:12.5px; margin-bottom:14px;
+  }
+  .tabs{display:flex; gap:6px; margin-bottom:16px;}
+  .tab-btn{background:#e5e9f0; color:var(--muted); padding:10px 20px; border-radius:8px 8px 0 0;}
+  .tab-btn.active{background:var(--card); color:var(--primary); box-shadow:0 -1px 0 var(--primary) inset;}
+  .cal-toolbar{
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:16px;
+    background:var(--card); padding:14px; border-radius:10px; border:1px solid var(--border);
+  }
+  .cal-title{font-size:16px; font-weight:700; min-width:150px; text-align:center;}
+  .cal-legend{display:flex; gap:10px; flex-wrap:wrap; font-size:11px; color:var(--muted);}
+  .legend-chip{display:flex; align-items:center; gap:4px;}
+  .legend-dot{width:10px; height:10px; border-radius:3px; display:inline-block;}
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px;}
+  .cal-dayname{text-align:center; font-size:12px; font-weight:700; color:var(--muted); padding:4px 0 8px;}
+  .cal-cell{
+    background:var(--card); border:1px solid var(--border); border-radius:8px; min-height:104px;
+    padding:6px; display:flex; flex-direction:column; gap:3px; overflow:hidden;
+  }
+  .cal-cell.other-month{background:#f4f6f9; opacity:0.5;}
+  .cal-cell.today{border:2px solid var(--primary);}
+  .cal-daynum{font-size:12px; font-weight:700; color:var(--muted); margin-bottom:2px;}
+  .cal-event{
+    font-size:10.5px; padding:2px 5px; border-radius:4px; white-space:nowrap; overflow:hidden;
+    text-overflow:ellipsis; cursor:pointer;
+  }
+  .cal-more{font-size:10px; color:var(--muted); padding:1px 5px;}
+  @media print{
+    .toolbar, .del-btn, .order-btns, .tabs, .cal-toolbar{display:none !important;}
+    body{padding:0; background:#fff;}
+  }
+</style>
+</head>
+<body>
+
+<h1>ระบบติดตามงาน (Task Tracking)</h1>
+<div class="sub">รายการงาน สถานะ และวันที่ผ่านแต่ละขั้นตอน — ข้อมูลจะถูกบันทึกอัตโนมัติในเบราว์เซอร์นี้</div>
+
+<div class="storage-warning" id="storageWarning">
+  ⚠️ เบราว์เซอร์นี้บันทึกข้อมูลอัตโนมัติไม่ได้ (มักเกิดกับ Safari ที่เปิดไฟล์ตรงๆ) — การแก้ไขจะยังใช้งานได้ในหน้านี้ แต่จะหายเมื่อปิด/รีเฟรช กรุณากด "ส่งออกข้อมูล (JSON)" เพื่อบันทึกก่อนปิด แล้วใช้ "นำเข้าข้อมูล" เพื่อโหลดกลับครั้งถัดไป
+</div>
+
+<div class="summary" id="summary"></div>
+
+<div class="tabs">
+  <button class="tab-btn active" id="tabBtnList" onclick="switchView('list')">📋 รายการงาน</button>
+  <button class="tab-btn" id="tabBtnCal" onclick="switchView('calendar')">📅 ปฏิทิน</button>
+  <button class="tab-btn" id="tabBtnLog" onclick="switchView('log')">📝 บันทึก</button>
+</div>
+
+<div id="viewList">
+
+<div class="toolbar">
+  <button class="btn-primary" onclick="addTask()">+ เพิ่มงานใหม่</button>
+  <input type="text" id="searchBox" placeholder="ค้นหาชื่องาน..." oninput="render()">
+  <select id="filterPriority" onchange="render()">
+    <option value="">ทุกลำดับความสำคัญ</option>
+    <option value="เร่งด่วน">เร่งด่วน</option>
+    <option value="สูง">สูง</option>
+    <option value="ปานกลาง">ปานกลาง</option>
+    <option value="ต่ำ">ต่ำ</option>
+  </select>
+  <select id="filterStatus" onchange="render()">
+    <option value="">ทุกสถานะปัจจุบัน</option>
+    <option value="ยังไม่เริ่ม">ยังไม่เริ่ม</option>
+    <option value="CM">CM</option>
+    <option value="แก้ CM">แก้ CM</option>
+    <option value="RM">RM</option>
+    <option value="M">M</option>
+    <option value="K'P">K'P</option>
+    <option value="ผอ">ผอ</option>
+    <option value="อนุมัติแล้ว">อนุมัติแล้ว ✓</option>
+  </select>
+  <div class="spacer"></div>
+  <button class="btn-secondary" onclick="exportJSON()">ส่งออกข้อมูล (JSON)</button>
+  <button class="btn-secondary" onclick="document.getElementById('importFile').click()">นำเข้าข้อมูล</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+  <button class="btn-secondary" onclick="window.print()">พิมพ์ / PDF</button>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th class="row-num">ลำดับ</th>
+      <th style="min-width:220px;">งาน</th>
+      <th style="width:110px;">ลำดับความสำคัญ</th>
+      <th style="width:150px;">เสนอ</th>
+      <th class="stage-col">CM</th>
+      <th class="stage-col">แก้ CM</th>
+      <th class="stage-col">RM</th>
+      <th class="stage-col">M</th>
+      <th class="stage-col">K'P</th>
+      <th class="stage-col">ผอ</th>
+      <th style="width:110px;">อนุมัติ</th>
+      <th style="width:100px;">สถานะปัจจุบัน</th>
+      <th style="min-width:140px;">หมายเหตุ</th>
+      <th style="width:30px;"></th>
+    </tr>
+  </thead>
+  <tbody id="tableBody"></tbody>
+</table>
+
+<div class="footer-note">
+  ทั้งหมดเก็บอยู่ในเครื่องนี้ผ่าน localStorage ของเบราว์เซอร์ — แนะนำให้กด "ส่งออกข้อมูล (JSON)" เป็นระยะเพื่อสำรองไฟล์ หรือใช้ไฟล์เดียวกันนี้เปิดต่อในเบราว์เซอร์เดิมเสมอ
+</div>
+
+</div>
+
+<div id="viewCalendar" style="display:none;">
+
+  <div class="cal-toolbar">
+    <button class="btn-secondary" onclick="calPrevMonth()">◀</button>
+    <div class="cal-title" id="calTitle"></div>
+    <button class="btn-secondary" onclick="calNextMonth()">▶</button>
+    <button class="btn-secondary" onclick="calToday()">วันนี้</button>
+    <div class="spacer"></div>
+    <div class="cal-legend" id="calLegend"></div>
+  </div>
+
+  <div class="cal-grid" id="calGrid"></div>
+
+</div>
+
+<div id="viewLog" style="display:none;">
+
+<div class="toolbar">
+  <button class="btn-primary" onclick="addLog()">+ เพิ่มบันทึก</button>
+  <input type="text" id="logSearchBox" placeholder="ค้นหาบันทึก..." oninput="renderLogs()">
+  <div class="spacer"></div>
+  <button class="btn-secondary" onclick="exportJSON()">ส่งออกข้อมูล (JSON)</button>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:130px;">วันที่</th>
+      <th style="width:190px;">ช่วงเวลา</th>
+      <th>รายละเอียด</th>
+      <th style="width:30px;"></th>
+    </tr>
+  </thead>
+  <tbody id="logTableBody"></tbody>
+</table>
+
+<div class="footer-note">
+  ใช้บันทึกนัดหมาย ประชุม หรือการคุยกับลูกค้าที่ผูกกับวันเวลา — รายการเหล่านี้จะแสดงในแท็บปฏิทินด้วย
+</div>
+
+</div>
+
+<script>
+const STAGES = ["CM","แก้ CM","RM","M","K'P","ผอ"];
+const STORAGE_KEY = "task_tracker_data_v1";
+
+const STAGE_COLORS = {
+  "CM":      {bg:"#dbeafe", color:"#1e40af"},
+  "แก้ CM":  {bg:"#fee2e2", color:"#b91c1c"},
+  "RM":      {bg:"#fef3c7", color:"#92400e"},
+  "M":       {bg:"#ede9fe", color:"#6d28d9"},
+  "K'P":     {bg:"#ffedd5", color:"#c2410c"},
+  "ผอ":      {bg:"#dcfce7", color:"#166534"},
+  "อนุมัติ": {bg:"#bbf7d0", color:"#14532d"}
+};
+const NOTE_COLOR = {bg:"#e2e8f0", color:"#334155"};
+
+const THAI_MONTHS = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน",
+  "กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+const THAI_DAYNAMES = ["อา","จ","อ","พ","พฤ","ศ","ส"];
+
+let tasks = [];
+let logs = [];
+let calYear, calMonth;
+let currentView = "list";
+const LOG_STORAGE_KEY = "task_tracker_logs_v1";
+
+function loadTasks(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    tasks = raw ? JSON.parse(raw) : sampleData();
+  }catch(e){
+    tasks = sampleData();
+    flagStorageBroken();
+  }
+  // backfill defaults for data saved by older versions of this tool
+  tasks.forEach(t => {
+    if(t.approved === undefined) t.approved = false;
+    if(t.approvedDate === undefined) t.approvedDate = "";
+    if(t.proposed === undefined) t.proposed = false;
+    if(t.trackingNo === undefined) t.trackingNo = "";
+    if(!t.stages) t.stages = {"CM":"", "แก้ CM":"", "RM":"", "M":"", "K'P":"", "ผอ":""};
+  });
+}
+
+function loadLogs(){
+  try{
+    const raw = localStorage.getItem(LOG_STORAGE_KEY);
+    logs = raw ? JSON.parse(raw) : [];
+  }catch(e){
+    logs = [];
+    flagStorageBroken();
+  }
+  // backfill: migrate old single "time" field to a startTime/endTime range
+  logs.forEach(l => {
+    if(l.startTime === undefined) l.startTime = l.time || "";
+    if(l.endTime === undefined) l.endTime = "";
+  });
+}
+
+function sampleData(){
+  return [
+    {
+      id: cryptoId(),
+      name: "ตัวอย่างงาน: จัดทำแผนงบประมาณปี 2569",
+      priority: "สูง",
+      proposed: false,
+      trackingNo: "",
+      approved: false,
+      approvedDate: "",
+      stages: {"CM":"", "แก้ CM":"", "RM":"", "M":"", "K'P":"", "ผอ":""},
+      note: ""
+    }
+  ];
+}
+
+function cryptoId(){
+  return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2,9);
+}
+
+let storageBroken = false;
+
+function saveTasks(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  }catch(e){
+    flagStorageBroken();
+  }
+}
+
+function saveLogs(){
+  try{
+    localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logs));
+  }catch(e){
+    flagStorageBroken();
+  }
+}
+
+function flagStorageBroken(){
+  if(storageBroken) return;
+  storageBroken = true;
+  const banner = document.getElementById("storageWarning");
+  if(banner) banner.style.display = "flex";
+}
+
+function addTask(){
+  tasks.push({
+    id: cryptoId(),
+    name: "",
+    priority: "ปานกลาง",
+    proposed: false,
+    trackingNo: "",
+    approved: false,
+    approvedDate: "",
+    stages: {"CM":"", "แก้ CM":"", "RM":"", "M":"", "K'P":"", "ผอ":""},
+    note: ""
+  });
+  saveTasks();
+  render();
+}
+
+function updateApproved(id, checked){
+  const t = tasks.find(t => t.id === id);
+  if(!t) return;
+  t.approved = checked;
+  if(checked && !t.approvedDate){
+    t.approvedDate = formatDate(new Date());
+  }
+  saveTasks();
+  render();
+}
+
+function addLog(){
+  logs.push({
+    id: cryptoId(),
+    date: formatDate(new Date()),
+    startTime: "",
+    endTime: "",
+    text: ""
+  });
+  saveLogs();
+  renderLogs();
+}
+
+function deleteLog(id){
+  if(!confirm("ลบบันทึกนี้ใช่หรือไม่?")) return;
+  logs = logs.filter(l => l.id !== id);
+  saveLogs();
+  renderLogs();
+}
+
+function updateLogField(id, field, value){
+  const l = logs.find(l => l.id === id);
+  if(!l) return;
+  l[field] = value;
+  saveLogs();
+  renderLogs();
+}
+
+function deleteTask(id){
+  if(!confirm("ลบงานนี้ใช่หรือไม่?")) return;
+  tasks = tasks.filter(t => t.id !== id);
+  saveTasks();
+  render();
+}
+
+function moveTask(id, dir){
+  const idx = tasks.findIndex(t => t.id === id);
+  const newIdx = idx + dir;
+  if(newIdx < 0 || newIdx >= tasks.length) return;
+  const tmp = tasks[idx];
+  tasks[idx] = tasks[newIdx];
+  tasks[newIdx] = tmp;
+  saveTasks();
+  render();
+}
+
+function updateField(id, field, value){
+  const t = tasks.find(t => t.id === id);
+  if(!t) return;
+  t[field] = value;
+  saveTasks();
+  render();
+}
+
+function updateStage(id, stage, value){
+  const t = tasks.find(t => t.id === id);
+  if(!t) return;
+  t.stages[stage] = value;
+  saveTasks();
+  render();
+}
+
+function currentStatus(t){
+  if(t.approved) return "อนุมัติแล้ว";
+  for(let i = STAGES.length - 1; i >= 0; i--){
+    if(t.stages[STAGES[i]]) return STAGES[i];
+  }
+  return "ยังไม่เริ่ม";
+}
+
+function statusStyle(status){
+  if(status === "อนุมัติแล้ว") return {bg:"#dcfce7", color:"#166534", label:"อนุมัติแล้ว ✓"};
+  if(status === "ยังไม่เริ่ม") return {bg:"#f1f5f9", color:"#64748b", label:"ยังไม่เริ่ม"};
+  return {bg:"#dbeafe", color:"#1d4ed8", label:status};
+}
+
+function exportJSON(){
+  const payload = { tasks, logs };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const dateStr = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `task_tracker_backup_${dateStr}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importJSON(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const data = JSON.parse(e.target.result);
+      if(Array.isArray(data)){
+        // backward compatible: older backups were a plain tasks array
+        if(confirm("นำเข้าข้อมูลนี้จะแทนที่ข้อมูลปัจจุบันทั้งหมด ดำเนินการต่อ?")){
+          tasks = data;
+          saveTasks();
+          render();
+        }
+      }else if(data && typeof data === "object" && Array.isArray(data.tasks)){
+        if(confirm("นำเข้าข้อมูลนี้จะแทนที่ข้อมูลปัจจุบันทั้งหมด ดำเนินการต่อ?")){
+          tasks = data.tasks;
+          logs = Array.isArray(data.logs) ? data.logs : [];
+          saveTasks();
+          saveLogs();
+          render();
+        }
+      }else{
+        alert("ไฟล์ไม่ถูกต้อง");
+      }
+    }catch(err){
+      alert("ไม่สามารถอ่านไฟล์ได้: " + err.message);
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = "";
+}
+
+function render(){
+  const search = document.getElementById("searchBox").value.trim().toLowerCase();
+  const filterPriority = document.getElementById("filterPriority").value;
+  const filterStatus = document.getElementById("filterStatus").value;
+
+  const tbody = document.getElementById("tableBody");
+  tbody.innerHTML = "";
+
+  let visibleCount = 0;
+
+  tasks.forEach((t, idx) => {
+    const status = currentStatus(t);
+    if(search && !t.name.toLowerCase().includes(search)) return;
+    if(filterPriority && t.priority !== filterPriority) return;
+    if(filterStatus && status !== filterStatus) return;
+    visibleCount++;
+
+    const tr = document.createElement("tr");
+
+    const sSt = statusStyle(status);
+
+    tr.innerHTML = `
+      <td class="row-num">
+        <div style="display:flex; align-items:center; gap:4px;">
+          <span>${idx+1}</span>
+          <div class="order-btns">
+            <button onclick="moveTask('${t.id}', -1)">▲</button>
+            <button onclick="moveTask('${t.id}', 1)">▼</button>
+          </div>
+        </div>
+      </td>
+      <td><input class="name-input" type="text" value="${escapeHtml(t.name)}" placeholder="ชื่องาน..." onchange="updateField('${t.id}','name', this.value)"></td>
+      <td>
+        <select class="priority-select" onchange="updateField('${t.id}','priority', this.value)">
+          ${["เร่งด่วน","สูง","ปานกลาง","ต่ำ"].map(p => `<option value="${p}" ${t.priority===p?"selected":""}>${p}</option>`).join("")}
+        </select>
+      </td>
+      <td>
+        <div class="propose-cell">
+          <label class="propose-check">
+            <input type="checkbox" ${t.proposed ? "checked" : ""} onchange="updateField('${t.id}','proposed', this.checked)">
+            <span>เสนอแล้ว</span>
+          </label>
+          <input class="tracking-input" type="text" value="${escapeHtml(t.trackingNo)}" placeholder="เลข tracking" onchange="updateField('${t.id}','trackingNo', this.value)">
+        </div>
+      </td>
+      ${STAGES.map(s => `<td><input type="date" value="${t.stages[s] || ''}" onchange="updateStage('${t.id}','${s}', this.value)"></td>`).join("")}
+      <td>
+        <div class="approve-cell">
+          <label class="propose-check">
+            <input type="checkbox" ${t.approved ? "checked" : ""} onchange="updateApproved('${t.id}', this.checked)">
+            <span>อนุมัติ</span>
+          </label>
+          <input type="date" value="${t.approvedDate || ''}" onchange="updateField('${t.id}','approvedDate', this.value)">
+        </div>
+      </td>
+      <td><span class="status-badge" style="background:${sSt.bg}; color:${sSt.color};">${sSt.label}</span></td>
+      <td class="note-cell"><textarea rows="1" placeholder="หมายเหตุ..." onchange="updateField('${t.id}','note', this.value)">${escapeHtml(t.note||"")}</textarea></td>
+      <td><button class="del-btn" onclick="deleteTask('${t.id}')" title="ลบ">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  if(visibleCount === 0){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="14" class="empty">ไม่พบงาน — ลองเพิ่มงานใหม่หรือปรับตัวกรอง</td>`;
+    tbody.appendChild(tr);
+  }
+
+  renderSummary();
+}
+
+function renderSummary(){
+  const summary = document.getElementById("summary");
+  const total = tasks.length;
+  const done = tasks.filter(t => t.approved).length;
+  const notStarted = tasks.filter(t => currentStatus(t) === "ยังไม่เริ่ม").length;
+  const inProgress = total - done - notStarted;
+  const urgent = tasks.filter(t => t.priority === "เร่งด่วน").length;
+
+  summary.innerHTML = `
+    <div class="stat"><div class="num">${total}</div><div class="lbl">งานทั้งหมด</div></div>
+    <div class="stat"><div class="num" style="color:#64748b;">${notStarted}</div><div class="lbl">ยังไม่เริ่ม</div></div>
+    <div class="stat"><div class="num" style="color:#1d4ed8;">${inProgress}</div><div class="lbl">กำลังดำเนินการ</div></div>
+    <div class="stat"><div class="num" style="color:#16a34a;">${done}</div><div class="lbl">อนุมัติแล้ว</div></div>
+    <div class="stat"><div class="num" style="color:#b91c1c;">${urgent}</div><div class="lbl">เร่งด่วน</div></div>
+  `;
+}
+
+function escapeHtml(str){
+  if(!str) return "";
+  return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function jsEscape(str){
+  return String(str).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+}
+
+// ---------- Tabs ----------
+function switchView(view){
+  currentView = view;
+  document.getElementById("viewList").style.display = view === "list" ? "" : "none";
+  document.getElementById("viewCalendar").style.display = view === "calendar" ? "" : "none";
+  document.getElementById("viewLog").style.display = view === "log" ? "" : "none";
+  document.getElementById("tabBtnList").classList.toggle("active", view === "list");
+  document.getElementById("tabBtnCal").classList.toggle("active", view === "calendar");
+  document.getElementById("tabBtnLog").classList.toggle("active", view === "log");
+  if(view === "calendar") renderCalendar();
+  if(view === "log") renderLogs();
+}
+
+// ---------- Log (บันทึกเวลา/นัดหมาย) ----------
+function renderLogs(){
+  const tbody = document.getElementById("logTableBody");
+  if(!tbody) return;
+  const search = (document.getElementById("logSearchBox")?.value || "").trim().toLowerCase();
+
+  tbody.innerHTML = "";
+
+  const sorted = [...logs].sort((a,b) => {
+    const da = a.date || "9999-99-99", db = b.date || "9999-99-99";
+    if(da !== db) return da < db ? -1 : 1;
+    const ta = a.startTime || "99:99", tb = b.startTime || "99:99";
+    return ta < tb ? -1 : (ta > tb ? 1 : 0);
+  });
+
+  let count = 0;
+  sorted.forEach(l => {
+    if(search && !(l.text || "").toLowerCase().includes(search)) return;
+    count++;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><input type="date" value="${l.date || ''}" onchange="updateLogField('${l.id}','date', this.value)"></td>
+      <td>
+        <div class="time-range-cell">
+          <input type="time" value="${l.startTime || ''}" onchange="updateLogField('${l.id}','startTime', this.value)">
+          <span class="sep">–</span>
+          <input type="time" value="${l.endTime || ''}" onchange="updateLogField('${l.id}','endTime', this.value)">
+        </div>
+      </td>
+      <td><input class="name-input" type="text" value="${escapeHtml(l.text)}" placeholder="เช่น ประชุมกับลูกค้า A, โทรนัดหมาย..." onchange="updateLogField('${l.id}','text', this.value)"></td>
+      <td><button class="del-btn" onclick="deleteLog('${l.id}')" title="ลบ">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  if(count === 0){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="4" class="empty">ยังไม่มีบันทึก — ลองเพิ่มบันทึกใหม่</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+function formatTimeRange(l){
+  if(l.startTime && l.endTime) return `${l.startTime}-${l.endTime}`;
+  if(l.startTime) return l.startTime;
+  if(l.endTime) return `ถึง ${l.endTime}`;
+  return "";
+}
+
+function showLogDetail(id){
+  const l = logs.find(x => x.id === id);
+  if(!l) return;
+  const range = formatTimeRange(l);
+  alert(`บันทึก\nวันที่: ${l.date || "-"}${range ? " เวลา " + range : ""}\n\n${l.text || "(ไม่มีรายละเอียด)"}`);
+}
+
+// ---------- Calendar ----------
+function formatDate(d){
+  const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,"0"), day = String(d.getDate()).padStart(2,"0");
+  return `${y}-${m}-${day}`;
+}
+
+function calPrevMonth(){
+  calMonth--;
+  if(calMonth < 0){ calMonth = 11; calYear--; }
+  renderCalendar();
+}
+
+function calNextMonth(){
+  calMonth++;
+  if(calMonth > 11){ calMonth = 0; calYear++; }
+  renderCalendar();
+}
+
+function calToday(){
+  const d = new Date();
+  calYear = d.getFullYear();
+  calMonth = d.getMonth();
+  renderCalendar();
+}
+
+function buildEventsMap(){
+  const map = {};
+  tasks.forEach(t => {
+    STAGES.forEach(s => {
+      const d = t.stages[s];
+      if(d){
+        if(!map[d]) map[d] = [];
+        map[d].push({ id: t.id, name: t.name || "(ไม่มีชื่องาน)", stage: s, priority: t.priority });
+      }
+    });
+    if(t.approved && t.approvedDate){
+      if(!map[t.approvedDate]) map[t.approvedDate] = [];
+      map[t.approvedDate].push({ id: t.id, name: t.name || "(ไม่มีชื่องาน)", stage: "อนุมัติ", priority: t.priority });
+    }
+  });
+  logs.forEach(l => {
+    if(l.date){
+      if(!map[l.date]) map[l.date] = [];
+      const range = formatTimeRange(l);
+      const label = (range ? range + " " : "") + (l.text || "(ไม่มีรายละเอียด)");
+      map[l.date].push({ id: l.id, name: label, stage: "บันทึก", isLog: true });
+    }
+  });
+  return map;
+}
+
+function showEventDetail(taskId, stage){
+  const t = tasks.find(x => x.id === taskId);
+  if(!t) return;
+  const dateVal = stage === "อนุมัติ" ? t.approvedDate : t.stages[stage];
+  let msg = `${t.name || "(ไม่มีชื่องาน)"}\nขั้นตอน: ${stage}\nวันที่: ${dateVal}\nลำดับความสำคัญ: ${t.priority}`;
+  if(t.trackingNo) msg += `\nเลข tracking: ${t.trackingNo}`;
+  if(t.note) msg += `\nหมายเหตุ: ${t.note}`;
+  alert(msg);
+}
+
+function renderCalendar(){
+  if(calYear === undefined){
+    const d = new Date();
+    calYear = d.getFullYear();
+    calMonth = d.getMonth();
+  }
+
+  document.getElementById("calTitle").textContent = `${THAI_MONTHS[calMonth]} ${calYear + 543}`;
+
+  const legend = document.getElementById("calLegend");
+  legend.innerHTML = STAGES.map(s => {
+    const c = STAGE_COLORS[s];
+    return `<span class="legend-chip"><span class="legend-dot" style="background:${c.color};"></span>${s}</span>`;
+  }).join("") +
+    `<span class="legend-chip"><span class="legend-dot" style="background:${STAGE_COLORS["อนุมัติ"].color};"></span>อนุมัติ</span>` +
+    `<span class="legend-chip"><span class="legend-dot" style="background:${NOTE_COLOR.color};"></span>บันทึก</span>`;
+
+  const grid = document.getElementById("calGrid");
+  grid.innerHTML = "";
+
+  THAI_DAYNAMES.forEach(d => {
+    const el = document.createElement("div");
+    el.className = "cal-dayname";
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+
+  const firstDay = new Date(calYear, calMonth, 1);
+  const startWeekday = firstDay.getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const daysInPrevMonth = new Date(calYear, calMonth, 0).getDate();
+  const totalCells = Math.ceil((startWeekday + daysInMonth) / 7) * 7;
+
+  const events = buildEventsMap();
+  const todayStr = formatDate(new Date());
+
+  for(let i = 0; i < totalCells; i++){
+    const dayOffset = i - startWeekday;
+    let cellDate, otherMonth = false;
+    if(dayOffset < 0){
+      cellDate = new Date(calYear, calMonth-1, daysInPrevMonth + dayOffset + 1);
+      otherMonth = true;
+    }else if(dayOffset >= daysInMonth){
+      cellDate = new Date(calYear, calMonth+1, dayOffset - daysInMonth + 1);
+      otherMonth = true;
+    }else{
+      cellDate = new Date(calYear, calMonth, dayOffset + 1);
+    }
+
+    const dateStr = formatDate(cellDate);
+    const cell = document.createElement("div");
+    cell.className = "cal-cell" + (otherMonth ? " other-month" : "") + (dateStr === todayStr ? " today" : "");
+
+    const dayEvents = events[dateStr] || [];
+    const shown = dayEvents.slice(0, 3);
+    const extra = dayEvents.length - shown.length;
+
+    cell.innerHTML = `<div class="cal-daynum">${cellDate.getDate()}</div>` +
+      shown.map(e => {
+        const c = e.isLog ? NOTE_COLOR : (STAGE_COLORS[e.stage] || {bg:"#eee", color:"#333"});
+        const onclick = e.isLog ? `showLogDetail('${jsEscape(e.id)}')` : `showEventDetail('${jsEscape(e.id)}','${jsEscape(e.stage)}')`;
+        const label = e.isLog ? "📝" : escapeHtml(e.stage);
+        return `<div class="cal-event" style="background:${c.bg}; color:${c.color};" title="${escapeHtml(e.name)}" onclick="${onclick}">${label}: ${escapeHtml(e.name)}</div>`;
+      }).join("") +
+      (extra > 0 ? `<div class="cal-more">+${extra} เพิ่มเติม</div>` : "");
+
+    grid.appendChild(cell);
+  }
+}
+
+loadTasks();
+loadLogs();
+calToday();
+render();
+renderLogs();
+</script>
+
+</body>
+</html>
